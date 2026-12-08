@@ -1,6 +1,6 @@
 # Labyrinth
 
-A small first-person procedural maze explorer in C++20 and Vulkan 1.2. Built for the Flying Rat Studio C/C++ graphics developer assignment.
+A small first-person procedural maze explorer in C++20 and Vulkan. Built for the Flying Rat Studio C/C++ graphics developer assignment.
 
 The environment is a simple enclosed industrial corridor maze with procedural panel and tile materials, a camera-mounted point light, distance fog and a marked exit. No UI, engine framework or external art assets are required.
 
@@ -78,5 +78,3 @@ Standard Vulkan initialization and rendering patterns follow these public refere
 - [Khronos Vulkan Guide: swapchain semaphore reuse](https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html)
 - [GLFW Vulkan guide](https://www.glfw.org/docs/latest/vulkan_guide.html)
 - [Vulkan Tutorial: swapchain recreation](https://vulkan-tutorial.com/Drawing_a_triangle/Swap_chain_recreation)
-
-The repository's existing LICENSE applies to project source. Review the assignment's assistance/disclosure requirements before submitting.
