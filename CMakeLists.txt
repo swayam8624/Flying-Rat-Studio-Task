@@ -1,67 +1,48 @@
 cmake_minimum_required(VERSION 3.24)
+project(Labyrinth VERSION 1.0 LANGUAGES CXX)
+option(BUILD_APP "Build the Vulkan application (requires GLFW and Vulkan SDK)" ON)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-project(
-    Labyrinth
-    VERSION 0.1.0
-    DESCRIPTION "A procedural maze explorer built with Vulkan"
-    LANGUAGES CXX
-)
-
-# Keep third-party dependencies external to the source tree.
-# Imported targets provide the necessary include directories,
-# libraries and platform-specific linker requirements.
-find_package(Vulkan 1.2 REQUIRED)
-find_package(glfw3 3.4 CONFIG REQUIRED)
-
-# Explicitly list source files so changes to the build graph
-# remain intentional and visible during code review.
-add_executable(labyrinth
-    src/main.cpp
-    src/platform/Window.cpp
-    src/platform/Window.hpp
-)
-
-# Use modern, standard C++ without compiler-specific extensions.
-set_target_properties(labyrinth PROPERTIES
-    CXX_STANDARD 20
-    CXX_STANDARD_REQUIRED ON
-    CXX_EXTENSIONS OFF
-)
-
-# Allow source files to include headers relative to src/.
-target_include_directories(labyrinth PRIVATE
-    "${PROJECT_SOURCE_DIR}/src"
-)
-
-# GLFW is responsible for window management only.
-# Prevent its headers from implicitly including OpenGL headers.
-target_compile_definitions(labyrinth PRIVATE
-    GLFW_INCLUDE_NONE
-)
-
-target_link_libraries(labyrinth PRIVATE
-    Vulkan::Vulkan
-    glfw
-)
-
-# Enable useful compiler diagnostics without imposing flags
-# on third-party dependencies.
+add_library(maze_core STATIC src/Maze.cpp)
+target_include_directories(maze_core PUBLIC src)
 if(MSVC)
-    target_compile_options(labyrinth PRIVATE
-        /W4
-        /permissive-
-    )
+    target_compile_options(maze_core PRIVATE /W4)
 else()
-    target_compile_options(labyrinth PRIVATE
-        -Wall
-        -Wextra
-        -Wpedantic
-        -Wshadow
-        -Wconversion
-    )
+    target_compile_options(maze_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-message(STATUS "Labyrinth version: ${PROJECT_VERSION}")
-message(STATUS "Vulkan SDK version: ${Vulkan_VERSION}")
-message(STATUS "C++ compiler: ${CMAKE_CXX_COMPILER_ID}")
-message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+if(BUILD_APP)
+    find_package(Vulkan 1.2 REQUIRED)
+    find_package(glfw3 3.4 CONFIG REQUIRED)
+    find_program(GLSLC glslc HINTS "$ENV{VULKAN_SDK}/bin" REQUIRED)
+    set(SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
+    foreach(SHADER maze.vert maze.frag)
+        add_custom_command(OUTPUT "${SHADER_DIR}/${SHADER}.spv"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${SHADER_DIR}"
+            COMMAND "${GLSLC}" --target-env=vulkan1.2
+                    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${SHADER}"
+                    -o "${SHADER_DIR}/${SHADER}.spv"
+            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${SHADER}"
+            VERBATIM)
+        list(APPEND SHADER_OUTPUTS "${SHADER_DIR}/${SHADER}.spv")
+    endforeach()
+    add_custom_target(maze_shaders DEPENDS ${SHADER_OUTPUTS})
+    add_executable(labyrinth src/main.cpp src/Renderer.cpp)
+    add_dependencies(labyrinth maze_shaders)
+    target_compile_definitions(labyrinth PRIVATE GLFW_INCLUDE_NONE MAZE_SHADER_DIR="${SHADER_DIR}")
+    target_link_libraries(labyrinth PRIVATE maze_core Vulkan::Vulkan glfw)
+    if(MSVC)
+        target_compile_options(labyrinth PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(labyrinth PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(maze_tests tests/MazeTests.cpp)
+    target_link_libraries(maze_tests PRIVATE maze_core)
+    add_test(NAME maze_tests COMMAND maze_tests)
+endif()
