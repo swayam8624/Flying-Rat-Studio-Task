@@ -68,7 +68,7 @@ cmake --build build/cpu-tests
 ctest --test-dir build/cpu-tests --output-on-failure
 ```
 
-The suite covers 32 seeds at each of five sizes (5, 15, 31, 63 and 127), deterministic generation, closed boundaries, graph connectivity and tree structure, farthest exit, geometry count and winding, collision safety, camera projection, and invalid sizes. CPU tests passed on Linux with GCC 14.2 in Release and Debug with AddressSanitizer and UndefinedBehaviorSanitizer. The Vulkan application and shaders still require a local SDK build and runtime check on a supported machine; no measured GPU performance claim is made.
+The suite covers 32 seeds at each of five sizes (5, 15, 31, 63 and 127), deterministic generation, closed boundaries, graph connectivity and tree structure, farthest exit, geometry count and winding, collision safety, camera projection, and invalid sizes. The Vulkan application and shaders were successfully built and tested on macOS using an Apple M2 Pro and MoltenVK. All CPU correctness tests passed, and a manual gameplay run confirmed successful navigation to the exit. No measured GPU performance claim is made.
 
 ## References
 
